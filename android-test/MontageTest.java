@@ -9,6 +9,8 @@ import android.media.MediaFormat;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import android.webkit.WebView;
+import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import java.io.File;
@@ -94,5 +96,39 @@ public class MontageTest {
         File s = new File(dossier, "parle.mp4");
         Montage.assembler(video, Arrays.asList(new Montage.Voix(voix, 0.5)), 4, s);
         verifier(s, 4);
+    }
+
+    /** Toute la chaîne, comme sur le téléphone : la page appelle les voix puis le montage. */
+    @Test
+    public void lApplicationEntiere() throws Exception {
+        String js = "(async()=>{const V=Capacitor.Plugins.VideoVoix;"
+            + "document.querySelector('[data-mode=video]').click();"
+            + "const boutons=document.querySelector('#lire').innerText;"
+            + "const a=await V.dire({texte:'Hello Mariam',langue:'en-US',voix:'',hauteur:1.2,vitesse:1,numero:0});"
+            + "const b=await V.dire({texte:'Wait for me please',langue:'en-US',voix:'',hauteur:0.8,vitesse:1,numero:1});"
+            + "const p=Histoire.placer([a,b],4);"
+            + "const r=await V.assembler({video:'" + video.getAbsolutePath() + "',total:p.total,voix:[a,b].map((v,i)=>({fichier:v.fichier,debut:p.debuts[i]}))});"
+            + "const v=document.querySelector('#finie');const lu=new Promise((o,n)=>{v.onloadedmetadata=()=>o(v.duration);v.onerror=()=>n(new Error('lecture'))});v.src=Capacitor.convertFileSrc(r.chemin);"
+            + "window.fin=JSON.stringify({chemin:r.chemin,galerie:r.galerie,boutons,duree:await lu})})().catch(e=>{window.fin='ERREUR '+e.message});";
+        try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
+            Thread.sleep(12000);
+            evaluer(s, js);
+            String fin = "null";
+            for (int i = 0; i < 120 && fin.equals("null"); i++) { Thread.sleep(1000); fin = evaluer(s, "window.fin||null"); }
+            org.junit.Assume.assumeFalse(fin, fin.contains("ne démarre pas") || fin.contains("Langue absente") || fin.contains("pas été créée"));
+            org.json.JSONObject r = new org.json.JSONObject((String) new org.json.JSONTokener(fin).nextValue());
+            assertTrue(fin, r.getBoolean("galerie"));
+            assertTrue(fin, r.getString("boutons").contains("Créer la vidéo"));
+            assertEquals(4, r.getDouble("duree"), 0.3);
+            java.nio.file.Files.copy(new File(r.getString("chemin")).toPath(), new File(dossier, "appli.mp4").toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    private String evaluer(ActivityScenario<MainActivity> s, String js) throws Exception {
+        CountDownLatch l = new CountDownLatch(1);
+        String[] r = { "null" };
+        s.onActivity((a) -> { WebView w = a.getBridge().getWebView(); w.evaluateJavascript(js, (v) -> { r[0] = v; l.countDown(); }); });
+        l.await(10, TimeUnit.SECONDS);
+        return r[0];
     }
 }
