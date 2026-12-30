@@ -8,6 +8,9 @@ window.Langues = {
     lire: 'Lire', reprendre: 'Reprendre', pause: 'Pause', arreter: 'Arrêter',
     echec: 'La lecture a échoué. Vérifiez qu’une voix française est installée : Réglages Android, puis « Synthèse vocale ».',
     noms: { Narrateur: 'Narrateur', Vieux: 'Vieux', Homme: 'Homme', Femme: 'Femme', Enfant: 'Enfant' },
+    choisirVideo: 'Choisir une vidéo', changerVideo: 'Changer la vidéo', creer: 'Créer la vidéo avec les voix', videoPrete: 'Vidéo prête', partager: 'Partager',
+    creation: 'Voix ', montage: 'Je mets les voix sur la vidéo…', dansGalerie: 'Enregistrée dans la Galerie, dossier « Histoires ».', pasGalerie: 'Touchez « Partager » pour l’enregistrer ou l’envoyer.', recommence: 'Les voix durent plus longtemps que la vidéo : l’image recommence au début.',
+    pasDeVideo: 'Choisissez d’abord une vidéo.', videoIllisible: 'Cette vidéo ne marche pas. Essayez une vidéo MP4.', echecVideo: 'La vidéo n’a pas pu être créée. ', telephone: 'La vidéo se crée seulement dans l’application du téléphone.',
     modes: {
       histoire: {
         nom: 'Histoire',
@@ -36,6 +39,15 @@ window.Langues = {
         aide: 'Écrivez seulement les phrases, sans nom. Une seule voix lit tout, une phrase par écran. Les boutons se cachent pendant la lecture : touchez l’écran pour faire pause.',
         modele: 'Tu cherches une bonne application ?\nElle est gratuite.\nElle est facile à utiliser.\nTélécharge-la dès aujourd’hui !',
       },
+      video: {
+        nom: 'Vidéo',
+        titre: 'Mettre des voix sur une vidéo',
+        modifier: 'Modifier le texte',
+        vide: 'Collez d’abord le texte à lire.',
+        remplacer: 'Remplacer votre texte par l’exemple ?',
+        aide: 'Une ligne par réplique : le nom, deux-points, la phrase. Pour choisir le moment, écrivez le temps devant : « 0:05 Mariam : Bonjour ». Le son d’origine de la vidéo est remplacé.',
+        modele: 'Narrateur : Ce matin, Ibrahim part au marché.\nIbrahim : Mariam, attends-moi !\nMariam : Viens vite, il est tard.',
+      },
     },
   },
   ar: {
@@ -46,6 +58,9 @@ window.Langues = {
     lire: 'اقرأ', reprendre: 'تابع', pause: 'إيقاف مؤقت', arreter: 'إيقاف',
     echec: 'تعذرت القراءة. تأكد من تثبيت صوت عربي: إعدادات أندرويد ثم «تحويل النص إلى كلام».',
     noms: { Narrateur: 'الراوي', Vieux: 'الشيخ', Homme: 'الرجل', Femme: 'المرأة', Enfant: 'الطفل' },
+    choisirVideo: 'اختر فيديو', changerVideo: 'تغيير الفيديو', creer: 'إنشاء الفيديو مع الأصوات', videoPrete: 'الفيديو جاهز', partager: 'مشاركة',
+    creation: 'صوت ', montage: 'أضع الأصوات على الفيديو…', dansGalerie: 'حُفظ في المعرض، مجلد «Histoires».', pasGalerie: 'المس «مشاركة» لحفظه أو إرساله.', recommence: 'الأصوات أطول من الفيديو: تبدأ الصورة من جديد.',
+    pasDeVideo: 'اختر فيديو أولًا.', videoIllisible: 'هذا الفيديو لا يعمل. جرّب فيديو MP4.', echecVideo: 'تعذر إنشاء الفيديو. ', telephone: 'يُنشأ الفيديو في تطبيق الهاتف فقط.',
     modes: {
       histoire: {
         nom: 'قصة',
@@ -74,6 +89,15 @@ window.Langues = {
         aide: 'اكتب الجمل فقط دون أسماء. صوت واحد يقرأ كل شيء، جملة في كل شاشة. تختفي الأزرار أثناء القراءة: المس الشاشة للإيقاف المؤقت.',
         modele: 'هل تبحث عن تطبيق جيد؟\nإنه مجاني.\nإنه سهل الاستعمال.\nحمّله اليوم!',
       },
+      video: {
+        nom: 'فيديو',
+        titre: 'وضع أصوات على فيديو',
+        modifier: 'تعديل النص',
+        vide: 'ألصق النص أولًا.',
+        remplacer: 'هل تريد استبدال نصك بالمثال؟',
+        aide: 'كل جملة في سطر: الاسم ثم نقطتان ثم الكلام. لاختيار الوقت اكتبه في البداية: «0:05 مريم: مرحبًا». يُستبدل صوت الفيديو الأصلي.',
+        modele: 'الراوي: هذا الصباح يذهب إبراهيم إلى السوق.\nإبراهيم: مريم، انتظريني!\nمريم: تعال بسرعة، لقد تأخرنا.',
+      },
     },
   },
   en: {
@@ -84,6 +108,9 @@ window.Langues = {
     lire: 'Play', reprendre: 'Resume', pause: 'Pause', arreter: 'Stop',
     echec: 'Reading failed. Check that an English voice is installed: Android Settings, then “Text-to-speech”.',
     noms: { Narrateur: 'Narrator', Vieux: 'Old man', Homme: 'Man', Femme: 'Woman', Enfant: 'Child' },
+    choisirVideo: 'Choose a video', changerVideo: 'Change the video', creer: 'Create the video with voices', videoPrete: 'Video ready', partager: 'Share',
+    creation: 'Voice ', montage: 'Adding the voices to the video…', dansGalerie: 'Saved in the Gallery, “Histoires” folder.', pasGalerie: 'Touch “Share” to save or send it.', recommence: 'The voices last longer than the video: the picture starts again.',
+    pasDeVideo: 'Choose a video first.', videoIllisible: 'This video does not work. Try an MP4 video.', echecVideo: 'The video could not be created. ', telephone: 'The video can only be created in the phone app.',
     modes: {
       histoire: {
         nom: 'Story',
@@ -111,6 +138,15 @@ window.Langues = {
         remplacer: 'Replace your advert with the example?',
         aide: 'Write only the sentences, without names. One voice reads everything, one sentence per screen. The buttons hide while reading: touch the screen to pause.',
         modele: 'Looking for a good app?\nIt is free.\nIt is easy to use.\nDownload it today!',
+      },
+      video: {
+        nom: 'Video',
+        titre: 'Put voices on a video',
+        modifier: 'Edit the text',
+        vide: 'Paste the text to read first.',
+        remplacer: 'Replace your text with the example?',
+        aide: 'One line per sentence: the name, a colon, the words. To choose the moment, write the time first: “0:05 Mariam: Hello”. The original sound of the video is replaced.',
+        modele: 'Narrator: This morning, Ibrahim goes to the market.\nIbrahim: Mariam, wait for me!\nMariam: Come quickly, it is late.',
       },
     },
   },

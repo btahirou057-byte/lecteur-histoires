@@ -41,8 +41,13 @@
   #modifier { flex: none; width: 100%; min-height: 56px; background: #444; margin-bottom: 10px; }
   #message { color: #b3261e; margin: 0 0 8px; }
   #modes { display: flex; gap: 6px; margin-bottom: 12px; padding: 5px; border-radius: 14px; background: #e8dfcb; }
-  #modes button { min-height: 52px; padding: 0 4px; background: transparent; color: #4a4030; font-size: 1em; }
+  #modes button { min-height: 52px; min-width: 0; padding: 0 2px; background: transparent; color: #4a4030; font-size: .88em; }
   #modes button[aria-pressed="true"] { background: #1d7a3e; color: #fff; }
+  video { display: block; width: 100%; max-height: 42vh; margin-bottom: 10px; border-radius: 12px; background: #000; }
+  #choisir, #partager { display: block; width: 100%; min-height: 60px; margin-bottom: 10px; background: #1d7a3e; }
+  #travail { margin: 0 0 8px; font-weight: bold; color: #1f5f99; }
+  body.video #pause, body.video #arreter { display: none; }
+  body.video textarea { height: 220px; }
   /* Film et publicité : une phrase à la fois, en grand, pour filmer l'écran. */
   #scene { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 8vh 26px; text-align: center; color: #fff; overflow: hidden; }
   #scene b { font-size: 1em; color: #ffcd46; }
@@ -74,8 +79,13 @@
       <button data-mode="histoire" aria-pressed="true">Histoire</button>
       <button data-mode="film" aria-pressed="false">Film</button>
       <button data-mode="pub" aria-pressed="false">Publicité</button>
+      <button data-mode="video" aria-pressed="false">Vidéo</button>
     </div>
     <h1 data-mot="titre">Collez votre histoire</h1>
+    <div id="choixVideo" hidden>
+      <button id="choisir" data-texte="choisirVideo">Choisir une vidéo</button>
+      <video id="source" controls playsinline hidden></video>
+    </div>
     <button id="exemple" data-texte="exemple">Essayer un exemple</button>
     <button id="regler" data-texte="reglerVoix">Choisir les voix</button>
     <div id="voix" hidden>
@@ -87,10 +97,17 @@
     <p class="aide" data-mot="aide">Une ligne par réplique, commençant par le nom suivi de deux-points : Narrateur, Vieux, Femme ou Enfant.</p>
   </section>
   <section id="lecture" hidden></section>
+  <section id="resultat" hidden>
+    <h1 data-texte="videoPrete">Vidéo prête</h1>
+    <video id="finie" controls playsinline></video>
+    <p id="ou"></p>
+    <button id="partager" data-texte="partager">Partager</button>
+  </section>
   <section id="scene" hidden><b></b><p dir="auto"></p></section>
 </main>
 <footer>
   <p id="message" role="alert" hidden></p>
+  <p id="travail" role="status" hidden></p>
   <button id="modifier" data-mot="modifier" hidden>Modifier l'histoire</button>
   <div class="vitesse">
     <label for="vitesse" data-texte="vitesse">Vitesse</label>

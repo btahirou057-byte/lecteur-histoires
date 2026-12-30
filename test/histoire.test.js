@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { analyser, morceaux, VOIX, genreVoix, choisirVoix } = require('../www/histoire.js');
+const { analyser, morceaux, placer, VOIX, genreVoix, choisirVoix } = require('../www/histoire.js');
 
 test('le nom du personnage n’est pas dans le texte lu', () => {
   const r = analyser('Narrateur : Il était une fois.\r\n\nvieux: Bonjour\nFEMME - Viens !\n**Enfant :** Oui : moi');
@@ -91,9 +91,25 @@ test('les trois langues ont les textes des trois choix', () => {
   global.window = {};
   require('../www/langues.js');
   for (const [code, T] of Object.entries(global.window.Langues)) {
-    for (const m of ['histoire', 'film', 'pub']) {
+    for (const m of ['histoire', 'film', 'pub', 'video']) {
       for (const cle of ['nom', 'titre', 'aide', 'modele', 'modifier', 'vide', 'remplacer']) assert.ok(T.modes[m][cle], code + m + cle);
     }
     assert.deepStrictEqual(analyser(T.modes.film.modele, 'film').map((l) => l.muet ? '-' : l.nom), ['-', 'Homme', 'Femme', '-', 'Homme'], code);
   }
+});
+
+test('vidéo : le temps écrit devant est gardé, les indications sont ignorées', () => {
+  const r = analyser('Scène 1 : la rue\n0:05 Ibrahim : (triste) Je pars.\n[1:10] Mariam : Reste !\nIl est 12:30 à Conakry', 'video');
+  assert.deepStrictEqual(r, [
+    { nom: 'Homme', texte: 'Je pars.', affiche: 'Ibrahim', debut: 5 },
+    { nom: 'Femme', texte: 'Reste !', affiche: 'Mariam', debut: 70 },
+    { nom: 'Narrateur', texte: 'Il est 12:30 à Conakry' },
+  ]);
+});
+
+test('vidéo : les voix remplissent la vidéo, sans se couvrir', () => {
+  assert.deepStrictEqual(placer([{ duree: 2 }, { duree: 2 }], 10), { debuts: [2, 6], total: 10 });
+  const long = placer([{ duree: 6 }, { duree: 6 }], 10);
+  assert.ok(long.total > 12 && long.debuts[1] >= long.debuts[0] + 6);
+  assert.deepStrictEqual(placer([{ duree: 4, debut: 5 }, { duree: 1, debut: 6 }], 20), { debuts: [5, 9], total: 20 });
 });
