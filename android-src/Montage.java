@@ -7,6 +7,7 @@ import android.media.MediaFormat;
 import android.media.MediaMuxer;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
@@ -68,6 +69,36 @@ final class Montage {
             p += (int) Math.min(taille + (taille & 1), o.length);
         }
         throw new IOException("Fichier de voix vide");
+    }
+
+    static void ecrireWav(File fichier, short[] sons, int frequence) throws IOException {
+        ByteBuffer b = ByteBuffer.allocate(44 + 2 * sons.length).order(ByteOrder.LITTLE_ENDIAN);
+        b.put("RIFF".getBytes("US-ASCII")).putInt(36 + 2 * sons.length).put("WAVEfmt ".getBytes("US-ASCII")).putInt(16);
+        b.putShort((short) 1).putShort((short) 1).putInt(frequence).putInt(2 * frequence).putShort((short) 2).putShort((short) 16);
+        b.put("data".getBytes("US-ASCII")).putInt(2 * sons.length);
+        for (short s : sons) b.putShort(s);
+        try (FileOutputStream f = new FileOutputStream(fichier)) { f.write(b.array()); }
+    }
+
+    /** Enlève le silence avant et après la voix, et monte le volume si la personne parle doucement. Vide : rien entendu. */
+    static short[] nettoyer(short[] sons, int frequence) {
+        int pas = frequence / 50;
+        int premier = -1, dernier = -1, max = 1;
+        // Les 2 premiers dixièmes ne comptent pas : on y entend le doigt sur l'écran.
+        for (int i = frequence / 5; i + pas <= sons.length; i += pas) {
+            double energie = 0;
+            for (int j = i; j < i + pas; j++) energie += (double) sons[j] * sons[j];
+            if (Math.sqrt(energie / pas) < 350) continue;
+            if (premier < 0) premier = i;
+            dernier = i + pas;
+        }
+        if (premier < 0) return new short[0];
+        int debut = Math.max(0, premier - frequence / 8), fin = Math.min(sons.length, dernier + frequence / 4);
+        for (int i = premier; i < dernier; i++) max = Math.max(max, Math.abs((int) sons[i]));
+        double gain = Math.max(1, Math.min(6, 26000.0 / max));
+        short[] r = new short[fin - debut];
+        for (int i = 0; i < r.length; i++) r[i] = (short) Math.max(-32767, Math.min(32767, sons[debut + i] * gain));
+        return r;
     }
 
     /** Donne le son complet morceau par morceau : silence, voix 1, silence, voix 2... */

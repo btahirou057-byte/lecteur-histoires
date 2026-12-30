@@ -98,6 +98,51 @@ public class MontageTest {
         verifier(s, 4);
     }
 
+    @Test
+    public void maVoixEstNettoyee() throws Exception {
+        int f = Montage.FREQUENCE;
+        short[] sons = new short[f * 4];
+        for (int i = f; i < 3 * f; i++) sons[i] = (short) (5000 * Math.sin(i / 20.0));
+        short[] r = Montage.nettoyer(sons, f);
+        assertEquals(2.4, r.length / (double) f, 0.1);
+        int max = 0;
+        for (short v : r) max = Math.max(max, v);
+        assertTrue("volume " + max, max > 24000);
+        assertEquals(0, Montage.nettoyer(new short[f], f).length);
+        File w = new File(dossier, "ecrit.wav");
+        Montage.ecrireWav(w, r, f);
+        assertEquals(r.length, Montage.lireWav(w).sons.length);
+    }
+
+    /** Le micro du téléphone virtuel peut être muet : on vérifie que tout répond, pas ce qu'il entend. */
+    @Test
+    public void leMicroRepond() throws Exception {
+        InstrumentationRegistry.getInstrumentation().getUiAutomation().grantRuntimePermission(appli.getPackageName(), android.Manifest.permission.RECORD_AUDIO);
+        File mes = new File(appli.getFilesDir(), "mes-voix");
+        mes.mkdirs();
+        assertTrue(bip("temp.wav", 44100, 1).exists());
+        try (InputStream e = new java.io.FileInputStream(new File(dossier, "temp.wav")); FileOutputStream o = new FileOutputStream(new File(mes, "abc123.wav"))) {
+            byte[] b = new byte[65536];
+            int n;
+            while ((n = e.read(b)) > 0) o.write(b, 0, n);
+        }
+        String js = "(async()=>{const V=Capacitor.Plugins.VideoVoix;await V.enregistrer({cle:'0123abcd'});await new Promise(r=>setTimeout(r,1500));"
+            + "const a=await V.arreterMicro();const l=await V.mesVoix();const s=document.querySelector('#son');"
+            + "const lu=new Promise((o,n)=>{s.onloadedmetadata=()=>o(s.duration);s.onerror=()=>n(new Error('ecoute'))});s.src=Capacitor.convertFileSrc(l.voix.find(v=>v.cle==='abc123').fichier)+'?t=1';"
+            + "const d=await lu;await V.effacerVoix({cle:'abc123'});const m=await V.mesVoix();"
+            + "window.fin=JSON.stringify({entendu:!!a.fichier,d,reste:m.voix.some(v=>v.cle==='abc123')})})().catch(e=>{window.fin='ERREUR '+e.message});";
+        try (ActivityScenario<MainActivity> s = ActivityScenario.launch(MainActivity.class)) {
+            Thread.sleep(8000);
+            evaluer(s, js);
+            String fin = "null";
+            for (int i = 0; i < 40 && fin.equals("null"); i++) { Thread.sleep(1000); fin = evaluer(s, "window.fin||null"); }
+            assertTrue(fin, fin.startsWith("\"{"));
+            org.json.JSONObject r = new org.json.JSONObject((String) new org.json.JSONTokener(fin).nextValue());
+            assertEquals(1, r.getDouble("d"), 0.1);
+            assertTrue(fin, !r.getBoolean("reste"));
+        }
+    }
+
     /** Toute la chaîne, comme sur le téléphone : la page appelle les voix puis le montage. */
     @Test
     public void lApplicationEntiere() throws Exception {

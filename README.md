@@ -19,7 +19,7 @@ Quatre choix en haut de l'écran, chacun garde son propre texte :
 - **Histoire** : toutes les répliques à l'écran, une voix par personnage.
 - **Film** : une réplique à la fois, en grand sur fond noir. `Scène 1 : le marché` et `(Il entre)` sont montrés mais pas lus.
 - **Publicité** : une seule voix, une phrase par écran, sans nom de personnage.
-- **Vidéo** : choisissez une vidéo sans son, collez le texte ; l'application crée une nouvelle vidéo avec les voix (Galerie, dossier « Histoires »). `0:05 Mariam : Bonjour` fait parler Mariam à 5 secondes. Si les voix sont plus longues, l'image recommence.
+- **Vidéo** : choisissez une vidéo sans son, collez le texte ; l'application crée une nouvelle vidéo avec les voix (Galerie, dossier « Histoires »). `0:05 Mariam : Bonjour` fait parler Mariam à 5 secondes. Si les voix sont plus longues, l'image recommence. « Enregistrer ma voix » montre chaque phrase en grand pour la lire soi-même (pular ou autre langue) ; les phrases non enregistrées gardent la voix du téléphone.
 
 En film et en publicité, les boutons se cachent pendant la lecture pour filmer l'écran ; toucher l'écran fait pause.
 

@@ -48,6 +48,22 @@
   #travail { margin: 0 0 8px; font-weight: bold; color: #1f5f99; }
   body.video #pause, body.video #arreter { display: none; }
   body.video textarea { height: 220px; }
+  #maVoix { display: block; width: 100%; min-height: 64px; margin: 12px 0; background: #b3261e; }
+  #studio { display: flex; flex-direction: column; min-height: 100%; }
+  #studio > p, #studio > b { text-align: center; }
+  #numero { margin: 0; color: #555; }
+  #qui { font-size: 1.15em; color: #7a5a1e; }
+  #phrase { flex: 1; display: flex; align-items: center; justify-content: center; margin: 8px 0; font-size: 1.7em; line-height: 1.35; font-weight: 700; overflow-wrap: anywhere; }
+  #etatVoix { min-height: 1.5em; margin: 0 0 8px; font-weight: bold; color: #1d7a3e; }
+  #etatVoix.non { color: #b3261e; }
+  #studio button { min-height: 58px; }
+  #parler { flex: none; min-height: 84px !important; margin-bottom: 10px; font-size: 1.3em; background: #1d7a3e; }
+  #parler.rouge { background: #b3261e; animation: bat 1.2s infinite; }
+  @keyframes bat { 50% { opacity: .75; } }
+  .deux { display: flex; gap: 10px; margin-bottom: 10px; }
+  #ecouter { background: #1f5f99; } #effacer { background: #7a7a7a; } #avant, #apres { background: #5b3f8c; }
+  #terminer { flex: none; background: #444; }
+  body.studio footer { display: none; }
   /* Film et publicité : une phrase à la fois, en grand, pour filmer l'écran. */
   #scene { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 8vh 26px; text-align: center; color: #fff; overflow: hidden; }
   #scene b { font-size: 1em; color: #ffcd46; }
@@ -95,6 +111,24 @@
     </div>
     <textarea id="histoire" dir="auto" placeholder="Narrateur : Il était une fois un vieux pêcheur.&#10;Vieux : La mer est calme ce matin.&#10;Femme : Sois prudent !&#10;Enfant : Je peux venir ?"></textarea>
     <p class="aide" data-mot="aide">Une ligne par réplique, commençant par le nom suivi de deux-points : Narrateur, Vieux, Femme ou Enfant.</p>
+    <button id="maVoix" hidden></button>
+  </section>
+  <section id="studio" hidden>
+    <p id="numero"></p>
+    <b id="qui"></b>
+    <p id="phrase" dir="auto"></p>
+    <p id="etatVoix" role="status"></p>
+    <audio id="son"></audio>
+    <button id="parler" data-texte="parler">Parler</button>
+    <div class="deux">
+      <button id="ecouter" data-texte="ecouter">Écouter</button>
+      <button id="effacer" data-texte="effacer">Effacer</button>
+    </div>
+    <div class="deux">
+      <button id="avant" data-texte="avant">Précédente</button>
+      <button id="apres" data-texte="apres">Suivante</button>
+    </div>
+    <button id="terminer" data-texte="terminer">Terminer</button>
   </section>
   <section id="lecture" hidden></section>
   <section id="resultat" hidden>

@@ -36,6 +36,8 @@ jobs:
           npx cap sync android
           # Notre code Android, toujours la même clé et un numéro de version qui monte : l'APK s'installe par-dessus l'ancien.
           cp android-src/*.java android/app/src/main/java/com/tahiroubarry/histoiresvideo/
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-feature android:name="android.hardware.microphone" android:required="false" />\n</manifest>#' android/app/src/main/AndroidManifest.xml
+          grep RECORD_AUDIO android/app/src/main/AndroidManifest.xml
           mkdir -p ~/.android && cp cle/debug.keystore ~/.android/debug.keystore
           sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/" android/app/build.gradle
           grep versionCode android/app/build.gradle

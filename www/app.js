@@ -1,5 +1,5 @@
 (function () {
-  const { VOIX, analyser, morceaux, placer, genreVoix, choisirVoix } = window.Histoire;
+  const { VOIX, analyser, morceaux, placer, cleVoix: cleLigne, genreVoix, choisirVoix } = window.Histoire;
   const tts = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech;
   const natif = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.VideoVoix;
   const $ = (id) => document.getElementById(id);
@@ -16,12 +16,16 @@
   let video = null;     // { chemin, duree } : la vidéo choisie
   let creee = '';       // chemin de la dernière vidéo créée
   let occupe = false;   // création d'une vidéo en cours
+  let mesVoix = {};     // répliques enregistrées par une vraie personne : clé -> { fichier, duree }
+  let rang = 0;         // réplique montrée dans le studio
+  let micro = false;    // le micro écoute
 
   $('histoire').value = lire(cleTexte()) || '';
   $('vitesse').value = lire('vitesse') || '1';
   appliquerLangue();
   afficherVitesse();
   chargerVoix();
+  chargerMesVoix();
 
   function lire(cle) { try { return localStorage.getItem(cle); } catch (e) { return null; } }
   function garder(cle, valeur) { try { localStorage.setItem(cle, valeur); } catch (e) { /* stockage indisponible */ } }
@@ -48,6 +52,7 @@
     $('histoire').placeholder = mots().modele;
     document.body.classList.toggle('video', mode === 'video');
     $('choixVideo').hidden = mode !== 'video';
+    compterVoix();
     if (video) $('choisir').textContent = T.changerVideo;
     boutons();
     sensTexte();
@@ -306,7 +311,8 @@
     if (!video) return dire(T.pasDeVideo);
     lireTexte();
     if (!lignes.length) return dire(mots().vide);
-    const parties = lignes.flatMap((l) => morceaux(l.texte).map((texte, i) => ({ ...l, texte, debut: i ? undefined : l.debut })));
+    const parties = lignes.flatMap((l) => mesVoix[cleLigne(l)] ? [{ debut: l.debut, son: mesVoix[cleLigne(l)] }]
+      : morceaux(l.texte).map((texte, i) => ({ ...l, texte, debut: i ? undefined : l.debut })));
     occupe = true;
     dire('');
     $('source').pause();
@@ -317,6 +323,7 @@
       const voix = [];
       for (const [i, p] of parties.entries()) {
         travail(T.creation + (i + 1) + ' / ' + parties.length);
+        if (p.son) { voix.push({ ...p.son, debut: p.debut }); continue; }
         const r = reglages(p.nom, p.rang);
         const son = await natif.dire({ texte: p.texte, langue: T.voix, voix: r.choix.voix ? r.choix.voix.voiceURI : '', hauteur: r.voix.hauteur, vitesse: r.rate, numero: i });
         voix.push({ ...son, debut: p.debut });
@@ -338,6 +345,106 @@
     document.querySelectorAll('#saisie button, #saisie select, #saisie textarea').forEach((el) => { el.disabled = false; });
     boutons();
   }
+
+  // ---- Studio : lire soi-même chaque phrase, affichée en grand ----
+
+  async function chargerMesVoix() {
+    if (!natif || !natif.mesVoix) return;
+    try {
+      const { voix } = await natif.mesVoix();
+      for (const v of voix) mesVoix[v.cle] = v;
+    } catch (e) { /* aucune voix gardée */ }
+    compterVoix();
+  }
+
+  function compterVoix() {
+    $('maVoix').hidden = mode !== 'video';
+    const toutes = analyser($('histoire').value, 'video');
+    const faites = toutes.filter((l) => mesVoix[cleLigne(l)]).length;
+    $('maVoix').textContent = T.maVoix + (toutes.length ? ` (${faites} / ${toutes.length})` : '');
+  }
+
+  function etatVoix(texte, non) {
+    $('etatVoix').textContent = texte;
+    $('etatVoix').classList.toggle('non', Boolean(non));
+  }
+
+  function montrerPhrase() {
+    const l = lignes[rang];
+    const faite = Boolean(mesVoix[cleLigne(l)]);
+    $('numero').textContent = `${rang + 1} / ${lignes.length}`;
+    $('qui').textContent = l.affiche || T.noms[l.nom];
+    $('phrase').textContent = l.texte;
+    $('phrase').style.fontSize = l.texte.length > 160 ? '1.1em' : l.texte.length > 80 ? '1.35em' : '';
+    $('parler').textContent = micro ? T.arreterMicro : faite ? T.refaire : T.parler;
+    $('parler').classList.toggle('rouge', micro);
+    $('ecouter').disabled = $('effacer').disabled = micro || !faite;
+    $('avant').disabled = micro || rang === 0;
+    $('apres').disabled = micro || rang === lignes.length - 1;
+    $('terminer').disabled = micro;
+    etatVoix(micro ? T.jecoute : faite ? T.enregistree : T.pasEnregistree, micro);
+  }
+
+  function allerPhrase(n) { $('son').pause(); rang = n; montrerPhrase(); }
+
+  $('maVoix').onclick = () => {
+    if (!natif) return dire(T.telephone);
+    lireTexte();
+    if (!lignes.length) return dire(mots().vide);
+    dire('');
+    taire();
+    $('source').pause();
+    const reste = lignes.findIndex((l) => !mesVoix[cleLigne(l)]);
+    $('saisie').hidden = true;
+    $('studio').hidden = false;
+    document.body.classList.add('studio');
+    allerPhrase(reste < 0 ? 0 : reste);
+  };
+
+  $('parler').onclick = async () => {
+    $('parler').disabled = true;
+    $('son').pause();
+    try {
+      if (!micro) {
+        await natif.enregistrer({ cle: cleLigne(lignes[rang]) });
+        micro = true;
+        montrerPhrase();
+      } else {
+        micro = false;
+        const v = await natif.arreterMicro();
+        if (v.fichier) mesVoix[v.cle] = v;
+        montrerPhrase();
+        if (!v.fichier) etatVoix(T.rienEntendu, true);
+      }
+    } catch (e) {
+      micro = false;
+      montrerPhrase();
+      etatVoix(e && e.code === 'REFUS' ? T.microRefuse : T.microEchec, true);
+    }
+    $('parler').disabled = false;
+  };
+
+  $('ecouter').onclick = () => {
+    const v = mesVoix[cleLigne(lignes[rang])];
+    $('son').src = adresse(v.fichier) + '?t=' + Date.now();   // sinon l'ancienne prise est rejouée
+    $('son').play().catch(() => etatVoix(T.microEchec, true));
+  };
+  $('effacer').onclick = async () => {
+    const cle = cleLigne(lignes[rang]);
+    $('son').pause();
+    await natif.effacerVoix({ cle });
+    delete mesVoix[cle];
+    montrerPhrase();
+  };
+  $('avant').onclick = () => allerPhrase(rang - 1);
+  $('apres').onclick = () => allerPhrase(rang + 1);
+  $('terminer').onclick = () => {
+    $('son').pause();
+    $('studio').hidden = true;
+    $('saisie').hidden = false;
+    document.body.classList.remove('studio');
+    compterVoix();
+  };
 
   $('partager').onclick = () => natif.partager({ chemin: creee }).catch((e) => dire(e.message));
 
@@ -394,6 +501,6 @@
     zone.oninput();
   };
   $('modifier').onclick = () => { arreter(); dire(''); $('finie').pause(); $('resultat').hidden = true; montrerLecture(false); };
-  $('histoire').oninput = () => { sensTexte(); garder(cleTexte(), $('histoire').value); dire(''); };
+  $('histoire').oninput = () => { sensTexte(); garder(cleTexte(), $('histoire').value); dire(''); compterVoix(); };
   $('vitesse').oninput = () => { afficherVitesse(); garder('vitesse', $('vitesse').value); };
 })();

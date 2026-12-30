@@ -11,6 +11,8 @@ window.Langues = {
     choisirVideo: 'Choisir une vidéo', changerVideo: 'Changer la vidéo', creer: 'Créer la vidéo avec les voix', videoPrete: 'Vidéo prête', partager: 'Partager',
     creation: 'Voix ', montage: 'Je mets les voix sur la vidéo…', dansGalerie: 'Enregistrée dans la Galerie, dossier « Histoires ».', pasGalerie: 'Touchez « Partager » pour l’enregistrer ou l’envoyer.', recommence: 'Les voix durent plus longtemps que la vidéo : l’image recommence au début.',
     pasDeVideo: 'Choisissez d’abord une vidéo.', videoIllisible: 'Cette vidéo ne marche pas. Essayez une vidéo MP4.', echecVideo: 'La vidéo n’a pas pu être créée. ', telephone: 'La vidéo se crée seulement dans l’application du téléphone.',
+    maVoix: 'Enregistrer ma voix', parler: 'Parler', arreterMicro: 'J’ai fini', refaire: 'Recommencer', ecouter: 'Écouter', effacer: 'Effacer', avant: 'Précédente', apres: 'Suivante', terminer: 'Terminer',
+    jecoute: 'Je t’écoute, lis la phrase…', enregistree: 'Enregistrée', pasEnregistree: 'Pas encore : la voix du téléphone sera utilisée', rienEntendu: 'Je n’ai rien entendu. Parle plus fort, près du téléphone.', microRefuse: 'Micro refusé. Réglages du téléphone, Applications, Histoires vidéo, Autorisations, Micro.', microEchec: 'Le micro ou le son ne marche pas. Réessaie.',
     modes: {
       histoire: {
         nom: 'Histoire',
@@ -61,6 +63,8 @@ window.Langues = {
     choisirVideo: 'اختر فيديو', changerVideo: 'تغيير الفيديو', creer: 'إنشاء الفيديو مع الأصوات', videoPrete: 'الفيديو جاهز', partager: 'مشاركة',
     creation: 'صوت ', montage: 'أضع الأصوات على الفيديو…', dansGalerie: 'حُفظ في المعرض، مجلد «Histoires».', pasGalerie: 'المس «مشاركة» لحفظه أو إرساله.', recommence: 'الأصوات أطول من الفيديو: تبدأ الصورة من جديد.',
     pasDeVideo: 'اختر فيديو أولًا.', videoIllisible: 'هذا الفيديو لا يعمل. جرّب فيديو MP4.', echecVideo: 'تعذر إنشاء الفيديو. ', telephone: 'يُنشأ الفيديو في تطبيق الهاتف فقط.',
+    maVoix: 'تسجيل صوتي', parler: 'تكلّم', arreterMicro: 'انتهيت', refaire: 'إعادة', ecouter: 'استمع', effacer: 'حذف', avant: 'السابقة', apres: 'التالية', terminer: 'إنهاء',
+    jecoute: 'أنا أسمعك، اقرأ الجملة…', enregistree: 'تم التسجيل', pasEnregistree: 'لم تُسجّل بعد: سيُستعمل صوت الهاتف', rienEntendu: 'لم أسمع شيئًا. تكلّم بصوت أعلى قرب الهاتف.', microRefuse: 'الميكروفون مرفوض. افتح إعدادات الهاتف ثم أذونات التطبيق.', microEchec: 'الميكروفون أو الصوت لا يعمل. حاول مرة أخرى.',
     modes: {
       histoire: {
         nom: 'قصة',
@@ -111,6 +115,8 @@ window.Langues = {
     choisirVideo: 'Choose a video', changerVideo: 'Change the video', creer: 'Create the video with voices', videoPrete: 'Video ready', partager: 'Share',
     creation: 'Voice ', montage: 'Adding the voices to the video…', dansGalerie: 'Saved in the Gallery, “Histoires” folder.', pasGalerie: 'Touch “Share” to save or send it.', recommence: 'The voices last longer than the video: the picture starts again.',
     pasDeVideo: 'Choose a video first.', videoIllisible: 'This video does not work. Try an MP4 video.', echecVideo: 'The video could not be created. ', telephone: 'The video can only be created in the phone app.',
+    maVoix: 'Record my voice', parler: 'Speak', arreterMicro: 'I am done', refaire: 'Try again', ecouter: 'Listen', effacer: 'Delete', avant: 'Previous', apres: 'Next', terminer: 'Finish',
+    jecoute: 'I am listening, read the sentence…', enregistree: 'Recorded', pasEnregistree: 'Not yet: the phone voice will be used', rienEntendu: 'I heard nothing. Speak louder, close to the phone.', microRefuse: 'Microphone refused. Open the phone settings, then the app permissions.', microEchec: 'The microphone or the sound does not work. Try again.',
     modes: {
       histoire: {
         nom: 'Story',
