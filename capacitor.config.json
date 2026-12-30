@@ -1,6 +1,6 @@
 {
-  "appId": "com.tahiroubarry.histoires3",
-  "appName": "Histoires 3",
+  "appId": "com.tahiroubarry.histoiresvideo",
+  "appName": "Histoires vidéo",
   "webDir": "www",
   "android": { "backgroundColor": "#fbf7ef" }
 }

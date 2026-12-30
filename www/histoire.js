@@ -67,12 +67,21 @@
   // Film : « (Il entre) », « [Musique] » et « Scène 2 : le marché » sont montrés, pas lus.
   const INDICATION = /^(?:\([^)]*\)|\[[^\]]*\]|(?:scène|scene|acte|act|المشهد|مشهد)(?=[\s:\d]|$).*)$/i;
 
-  // mode : 'histoire' | 'film' | 'pub'
+  // Vidéo : « 0:05 Sékou : ... » fait parler Sékou à 5 secondes.
+  const MOMENT = /^[[(]?(\d{1,3}):([0-5]\d)[\])]?\s+(?=\S)/;
+
+  // mode : 'histoire' | 'film' | 'pub' | 'video'
   function analyser(texte, mode = 'histoire') {
     const lignes = [];
     for (const brute of texte.split(/\r?\n/)) {
       let reste = brute.trim();
       if (!reste) continue;
+      let debut;
+      if (mode === 'video') {
+        const m = reste.match(MOMENT);
+        if (m) { debut = Number(m[1]) * 60 + Number(m[2]); reste = reste.slice(m[0].length); }
+        if (INDICATION.test(reste)) continue;
+      }
       if (mode === 'film' && INDICATION.test(reste)) {
         lignes.push({ nom: 'Narrateur', texte: reste.replace(/^[([]|[)\]]$/g, '').trim(), muet: true });
         continue;
@@ -86,7 +95,7 @@
         nom = role;
         reste = reste.slice(trouve[0].length).trim();
       }
-      if (mode === 'film') reste = reste.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (mode === 'film' || mode === 'video') reste = reste.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
       if (!reste) continue;
       // Publicité : une seule voix, et une phrase par écran.
       if (mode === 'pub') {
@@ -95,6 +104,7 @@
       }
       const l = { nom, texte: reste };
       if (PERSONNES[cle]) l.affiche = ecrit;
+      if (debut !== undefined) l.debut = debut;
       lignes.push(l);
     }
     return lignes;
@@ -116,7 +126,23 @@
     return sortie;
   }
 
-  const api = { VOIX, analyser, morceaux, genreVoix, choisirVoix };
+  // Place chaque voix dans la vidéo. « voix » : [{ duree, debut? }], en secondes.
+  // Sans temps écrit, les silences sont répartis pour remplir toute la vidéo.
+  function placer(voix, dureeVideo) {
+    const parole = voix.reduce((s, v) => s + v.duree, 0);
+    const libre = dureeVideo - parole;
+    const auto = !voix.some((v) => v.debut !== undefined);
+    const pause = auto && libre > 0 ? libre / (voix.length + 1) : 0.3;
+    let fin = 0;
+    const debuts = voix.map((v) => {
+      const debut = Math.max(v.debut === undefined ? fin + pause : v.debut, fin);   // jamais deux voix ensemble
+      fin = debut + v.duree;
+      return debut;
+    });
+    return { debuts, total: Math.max(dureeVideo, auto && libre > 0 ? 0 : fin + 0.5) };
+  }
+
+  const api = { VOIX, analyser, morceaux, placer, genreVoix, choisirVoix };
   if (typeof module !== 'undefined') module.exports = api;
   else racine.Histoire = api;
 })(this);
