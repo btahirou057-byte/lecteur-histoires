@@ -120,7 +120,11 @@ public class MontageTest {
             assertTrue(fin, r.getBoolean("galerie"));
             assertTrue(fin, r.getString("boutons").contains("Créer la vidéo"));
             assertEquals(4, r.getDouble("duree"), 0.3);
-            java.nio.file.Files.copy(new File(r.getString("chemin")).toPath(), new File(dossier, "appli.mp4").toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            try (InputStream e = new java.io.FileInputStream(r.getString("chemin")); FileOutputStream o = new FileOutputStream(new File(dossier, "appli.mp4"))) {
+                byte[] b = new byte[65536];
+                int n;
+                while ((n = e.read(b)) > 0) o.write(b, 0, n);
+            }
         }
     }
 
