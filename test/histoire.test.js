@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { analyser, morceaux, placer, VOIX, genreVoix, choisirVoix } = require('../www/histoire.js');
+const { analyser, morceaux, placer, cleVoix, VOIX, genreVoix, choisirVoix } = require('../www/histoire.js');
 
 test('le nom du personnage n’est pas dans le texte lu', () => {
   const r = analyser('Narrateur : Il était une fois.\r\n\nvieux: Bonjour\nFEMME - Viens !\n**Enfant :** Oui : moi');
@@ -112,4 +112,13 @@ test('vidéo : les voix remplissent la vidéo, sans se couvrir', () => {
   const long = placer([{ duree: 6 }, { duree: 6 }], 10);
   assert.ok(long.total > 12 && long.debuts[1] >= long.debuts[0] + 6);
   assert.deepStrictEqual(placer([{ duree: 4, debut: 5 }, { duree: 1, debut: 6 }], 20), { debuts: [5, 9], total: 20 });
+});
+
+test('ma voix : une clé par phrase, qui ne dépend pas du temps écrit', () => {
+  const [a, b, c] = analyser('0:05 Debbo : On jaaraama\n0:09 Debbo : On jaaraama\nFée : On jaaraama !', 'video');
+  assert.strictEqual(a.nom, 'Femme');
+  assert.strictEqual(c.nom, 'Femme');
+  assert.strictEqual(cleVoix(a), cleVoix(b));
+  assert.notStrictEqual(cleVoix(a), cleVoix(c));
+  assert.match(cleVoix(a), /^[0-9a-f]{16}$/);
 });

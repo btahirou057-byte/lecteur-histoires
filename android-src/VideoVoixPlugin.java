@@ -1,11 +1,15 @@
 package com.tahiroubarry.histoiresvideo;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.media.AudioFormat;
+import android.media.AudioRecord;
 import android.media.MediaMetadataRetriever;
+import android.media.MediaRecorder;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -17,11 +21,14 @@ import androidx.activity.result.ActivityResult;
 import androidx.core.content.FileProvider;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -32,14 +39,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import org.json.JSONObject;
 
 /** Choisir une vidéo, transformer les répliques en fichiers de voix, puis tout assembler. */
-@CapacitorPlugin(name = "VideoVoix")
+@CapacitorPlugin(name = "VideoVoix", permissions = @Permission(alias = "micro", strings = { Manifest.permission.RECORD_AUDIO }))
 public class VideoVoixPlugin extends Plugin {
     private final ExecutorService fil = Executors.newSingleThreadExecutor();
     private TextToSpeech tts;
@@ -197,6 +206,120 @@ public class VideoVoixPlugin extends Plugin {
         }
     }
 
+    // ---- Ma voix : une réplique lue par une vraie personne ----
+
+    private static final int FREQUENCE = Montage.FREQUENCE;
+    private static final int SECONDES_MAX = 120;
+    private final ExecutorService filMicro = Executors.newSingleThreadExecutor();
+    private volatile boolean ecoute = false;
+    private Future<short[]> prise;
+    private String clePrise;
+
+    /** Gardé même quand on ferme l'application : on peut continuer plus tard. */
+    private File dossierVoix() {
+        File d = new File(getContext().getFilesDir(), "mes-voix");
+        d.mkdirs();
+        return d;
+    }
+
+    private File fichierVoix(String cle) { return new File(dossierVoix(), cle.replaceAll("[^a-z0-9]", "") + ".wav"); }
+
+    private static JSObject description(File f) throws IOException {
+        JSObject r = new JSObject();
+        r.put("cle", f.getName().replace(".wav", ""));
+        r.put("fichier", f.getAbsolutePath());
+        r.put("duree", Montage.lireWav(f).duree());
+        return r;
+    }
+
+    @PluginMethod
+    public void mesVoix(PluginCall call) {
+        lancer(call, () -> {
+            JSArray liste = new JSArray();
+            for (File f : dossierVoix().listFiles()) {
+                if (!f.getName().endsWith(".wav")) continue;
+                try { liste.put(description(f)); } catch (IOException e) { f.delete(); }
+            }
+            JSObject r = new JSObject();
+            r.put("voix", liste);
+            return r;
+        });
+    }
+
+    @PluginMethod
+    public void effacerVoix(PluginCall call) {
+        fichierVoix(call.getString("cle", "")).delete();
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void enregistrer(PluginCall call) {
+        if (getPermissionState("micro") != PermissionState.GRANTED) requestPermissionForAlias("micro", call, "microAutorise");
+        else demarrerMicro(call);
+    }
+
+    @PermissionCallback
+    private void microAutorise(PluginCall call) {
+        if (getPermissionState("micro") == PermissionState.GRANTED) demarrerMicro(call);
+        else call.reject("micro refusé", "REFUS");
+    }
+
+    @SuppressWarnings("MissingPermission")
+    private void demarrerMicro(PluginCall call) {
+        if (ecoute) { call.reject("Déjà en cours"); return; }
+        int taille = Math.max(FREQUENCE / 5 * 2, AudioRecord.getMinBufferSize(FREQUENCE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT));
+        AudioRecord micro;
+        try {
+            micro = new AudioRecord(MediaRecorder.AudioSource.MIC, FREQUENCE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, taille);
+            if (micro.getState() != AudioRecord.STATE_INITIALIZED) throw new IllegalStateException();
+            micro.startRecording();
+        } catch (RuntimeException e) {
+            call.reject("Le micro ne démarre pas", "MICRO");
+            return;
+        }
+        ecoute = true;
+        clePrise = call.getString("cle", "");
+        prise = filMicro.submit((Callable<short[]>) () -> {
+            short[] tout = new short[FREQUENCE * 20];
+            int n = 0;
+            try {
+                short[] b = new short[FREQUENCE / 20];
+                while (ecoute && n < FREQUENCE * SECONDES_MAX) {
+                    int lus = micro.read(b, 0, b.length);
+                    if (lus <= 0) break;
+                    if (n + lus > tout.length) tout = java.util.Arrays.copyOf(tout, tout.length * 2);
+                    System.arraycopy(b, 0, tout, n, lus);
+                    n += lus;
+                }
+            } finally {
+                try { micro.stop(); } catch (IllegalStateException e) { /* déjà arrêté */ }
+                micro.release();
+            }
+            return java.util.Arrays.copyOf(tout, n);
+        });
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void arreterMicro(PluginCall call) {
+        ecoute = false;
+        Future<short[]> p = prise;
+        prise = null;
+        if (p == null) { call.reject("Rien à arrêter"); return; }
+        String cle = clePrise;
+        lancer(call, () -> {
+            short[] sons = Montage.nettoyer(p.get(), FREQUENCE);
+            JSObject r = new JSObject();
+            if (sons.length == 0) return r;   // rien entendu : l'ancien enregistrement reste
+            File f = fichierVoix(cle);
+            Montage.ecrireWav(f, sons, FREQUENCE);
+            return description(f);
+        });
+    }
+
+    @Override
+    protected void handleOnPause() { ecoute = false; }
+
     @PluginMethod
     public void partager(PluginCall call) {
         Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", new File(call.getString("chemin", "")));
@@ -211,7 +334,9 @@ public class VideoVoixPlugin extends Plugin {
 
     @Override
     protected void handleOnDestroy() {
+        ecoute = false;
         fil.shutdown();
+        filMicro.shutdown();
         if (tts != null) tts.shutdown();
     }
 }

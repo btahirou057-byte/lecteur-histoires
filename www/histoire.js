@@ -11,11 +11,11 @@
 
   // Noms acceptés au début d'une ligne, dans les trois langues.
   const MOTS = {
-    Narrateur: 'narrateur, narratrice, narrator, voix off, présentateur, الراوي, راوي',
-    Vieux: 'vieux, le vieux, vieil homme, vieillard, grand-père, grand père, papi, old man, grandfather, الشيخ, شيخ, العجوز, الجد, جد',
-    Homme: 'homme, un homme, jeune homme, père, papa, oncle, mari, frère, monsieur, chef, man, father, الرجل, رجل, الأب, أب',
-    Femme: 'femme, une femme, jeune femme, vieille femme, mère, maman, tante, épouse, sœur, soeur, madame, grand-mère, grand mère, mamie, woman, mother, grandmother, المرأة, امرأة, الأم, أم, الجدة',
-    Enfant: 'enfant, un enfant, garçon, petit garçon, fille, petite fille, fils, bébé, child, boy, girl, son, daughter, الطفل, طفل, الطفلة, الولد, البنت',
+    Narrateur: 'narrateur, narratrice, narrator, voix off, présentateur, tindoowo, الراوي, راوي',
+    Vieux: 'vieux, le vieux, vieil homme, vieillard, grand-père, grand père, papi, roi, le roi, sage, le sage, mawɗo, soro, old man, grandfather, الشيخ, شيخ, العجوز, الجد, جد',
+    Homme: 'homme, un homme, jeune homme, père, papa, oncle, mari, frère, monsieur, chef, prince, le prince, chasseur, gorko, baaba, man, father, الرجل, رجل, الأب, أب',
+    Femme: 'femme, une femme, jeune femme, vieille femme, mère, maman, tante, épouse, sœur, soeur, madame, grand-mère, grand mère, mamie, fée, la fée, bonne fée, reine, la reine, princesse, la princesse, sorcière, la sorcière, debbo, neene, woman, mother, grandmother, المرأة, امرأة, الأم, أم, الجدة',
+    Enfant: 'enfant, un enfant, garçon, petit garçon, fille, petite fille, fils, bébé, lutin, étoile, paykun, cukalel, suka, boobo, jiwo, child, boy, girl, son, daughter, الطفل, طفل, الطفلة, الولد, البنت',
   };
   // Prénoms courants : le prénom reste affiché et le personnage reçoit une voix d'homme ou de femme.
   const PRENOMS = {
@@ -142,7 +142,18 @@
     return { debuts, total: Math.max(dureeVideo, auto && libre > 0 ? 0 : fin + 0.5) };
   }
 
-  const api = { VOIX, analyser, morceaux, placer, genreVoix, choisirVoix };
+  // Nom de fichier d'une réplique enregistrée : reste le même tant que le nom et la phrase ne changent pas.
+  function cleVoix(ligne) {
+    const s = (ligne.affiche || ligne.nom) + '|' + ligne.texte;
+    let a = 0xdeadbeef, b = 0x41c6ce57;
+    for (let i = 0; i < s.length; i++) {
+      a = Math.imul(a ^ s.charCodeAt(i), 2654435761);
+      b = Math.imul(b ^ s.charCodeAt(i), 1597334677);
+    }
+    return (a >>> 0).toString(16).padStart(8, '0') + (b >>> 0).toString(16).padStart(8, '0');
+  }
+
+  const api = { VOIX, analyser, morceaux, placer, cleVoix, genreVoix, choisirVoix };
   if (typeof module !== 'undefined') module.exports = api;
   else racine.Histoire = api;
 })(this);
