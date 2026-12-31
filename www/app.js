@@ -166,7 +166,6 @@
     const l = lignes[ligne];
     const scene = $('scene');
     scene.className = mode + (l.muet ? ' muet' : '');
-    scene.querySelector('b').textContent = mode === 'pub' || l.muet || l.nom === 'Narrateur' ? '' : l.affiche || T.noms[l.nom];
     const phrase = scene.querySelector('p');
     phrase.textContent = l.texte;
     const n = l.texte.length;
@@ -217,12 +216,8 @@
     lignes.forEach((l, i) => {
       const div = document.createElement('div');
       div.className = 'ligne';
-      const nom = document.createElement('b');
-      nom.textContent = l.affiche || T.noms[l.nom];
-      const phrase = document.createElement('div');
-      phrase.dir = 'auto';
-      phrase.textContent = l.texte;
-      div.append(nom, phrase);
+      div.dir = 'auto';
+      div.textContent = l.texte;   // le nom du personnage choisit la voix, il n'est pas affiché
       div.onclick = () => commencer(i);   // toucher une ligne : lire à partir d'ici
       $('lecture').append(div);
     });
