@@ -71,30 +71,13 @@ test('famille et prénoms sont reconnus', () => {
   assert.strictEqual(r[5].texte, 'Attention : le vent');
 });
 
-test('film : les indications sont montrées sans être lues', () => {
-  const r = analyser('Scène 1 : le marché\nIbrahim : (triste) Je pars.\n(Il sort)\nMariam : Reste !', 'film');
-  assert.deepStrictEqual(r, [
-    { nom: 'Narrateur', texte: 'Scène 1 : le marché', muet: true },
-    { nom: 'Homme', texte: 'Je pars.', affiche: 'Ibrahim' },
-    { nom: 'Narrateur', texte: 'Il sort', muet: true },
-    { nom: 'Femme', texte: 'Reste !', affiche: 'Mariam' },
-  ]);
-});
-
-test('publicité : une seule voix, une phrase par écran, sans les noms', () => {
-  const r = analyser('Enfant : C’est gratuit ? Oui !\nTélécharge MonStore 2.0 maintenant...', 'pub');
-  assert.deepStrictEqual(r.map((l) => l.texte), ['C’est gratuit ?', 'Oui !', 'Télécharge MonStore 2.0 maintenant...']);
-  assert.ok(r.every((l) => l.nom === 'Narrateur' && !l.affiche));
-});
-
-test('les trois langues ont les textes des trois choix', () => {
+test('les trois langues ont les textes des deux choix', () => {
   global.window = {};
   require('../www/langues.js');
   for (const [code, T] of Object.entries(global.window.Langues)) {
-    for (const m of ['histoire', 'film', 'pub', 'video']) {
-      for (const cle of ['nom', 'titre', 'aide', 'modele', 'modifier', 'vide', 'remplacer']) assert.ok(T.modes[m][cle], code + m + cle);
+    for (const m of ['histoire', 'video']) {
+      for (const cle of ['nom', 'titre', 'aide', 'modele', 'modifier', 'vide']) assert.ok(T.modes[m][cle], code + m + cle);
     }
-    assert.deepStrictEqual(analyser(T.modes.film.modele, 'film').map((l) => l.muet ? '-' : l.nom), ['-', 'Homme', 'Femme', '-', 'Homme'], code);
   }
 });
 
@@ -121,4 +104,17 @@ test('ma voix : une clé par phrase, qui ne dépend pas du temps écrit', () => 
   assert.strictEqual(cleVoix(a), cleVoix(b));
   assert.notStrictEqual(cleVoix(a), cleVoix(c));
   assert.match(cleVoix(a), /^[0-9a-f]{16}$/);
+});
+
+test('histoires livrées : chaque phrase a son personnage, et les temps avancent', () => {
+  const livrees = require('../www/histoires.js');
+  assert.strictEqual(new Set(livrees.map((h) => h.id)).size, livrees.length);
+  for (const h of livrees) {
+    const lignes = analyser(h.texte, 'video');
+    assert.strictEqual(lignes.length, h.texte.split('\n').length, h.id);
+    assert.ok(lignes.every((l) => !/^\S+ :/.test(l.texte)), h.id);
+    const temps = lignes.filter((l) => l.debut !== undefined).map((l) => l.debut);
+    assert.ok(temps.length === 0 || temps.length === lignes.length, h.id);
+    assert.ok(temps.every((t, i) => i === 0 || t > temps[i - 1]), h.id);
+  }
 });

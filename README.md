@@ -14,14 +14,10 @@ Collez une histoire, une réplique par ligne :
 Noms reconnus : Narrateur, Vieux, Homme, Femme, Enfant, la famille (Papa, Maman, Grand-père…) et des prénoms courants.
 L’application donne une voix d’homme ou de femme à chacun ; on peut la changer dans « Choisir les voix ».
 
-Quatre choix en haut de l'écran, chacun garde son propre texte :
+Deux choix en haut de l'écran :
 
-- **Histoire** : toutes les répliques à l'écran, une voix par personnage.
-- **Film** : une réplique à la fois, en grand sur fond noir. `Scène 1 : le marché` et `(Il entre)` sont montrés mais pas lus.
-- **Publicité** : une seule voix, une phrase par écran, sans nom de personnage.
-- **Vidéo** : choisissez une vidéo sans son, collez le texte ; l'application crée une nouvelle vidéo avec les voix (Galerie, dossier « Histoires »). `0:05 Mariam : Bonjour` fait parler Mariam à 5 secondes. Si les voix sont plus longues, l'image recommence. « Enregistrer ma voix » montre chaque phrase en grand pour la lire soi-même (pular ou autre langue) ; les phrases non enregistrées gardent la voix du téléphone.
-
-En film et en publicité, les boutons se cachent pendant la lecture pour filmer l'écran ; toucher l'écran fait pause.
+- **Mes histoires** : la liste des histoires livrées (`www/histoires.js`) et de celles ajoutées par l'utilisateur, gardées sur le téléphone. ▶ lit l'histoire, une voix par personnage. « Mettre les voix sur une vidéo » copie le texte dans l'onglet Vidéo.
+- **Vidéo** : choisissez une vidéo sans son, collez le texte ; l'application crée une nouvelle vidéo avec les voix (Galerie, dossier « Histoires »). `0:05 Mariam : Bonjour` fait parler Mariam à 5 secondes. Si les voix sont plus longues, l'image recommence. « Plus », puis « Enregistrer ma voix » montre chaque phrase en grand pour la lire soi-même (pular ou autre langue) ; les phrases non enregistrées gardent la voix du téléphone.
 
 Touchez **Lire**. Toucher une ligne fait lire à partir de cette ligne. Après **Pause**, la ligne en cours est relue depuis son début.
 
