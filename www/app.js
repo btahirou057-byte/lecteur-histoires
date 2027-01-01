@@ -5,7 +5,9 @@
   const $ = (id) => document.getElementById(id);
 
   let T = window.Langues[lire('langue')] || window.Langues.fr;
-  let mode = ['film', 'pub', 'video'].includes(lire('mode')) ? lire('mode') : 'histoire';
+  let mode = lire('mode') === 'video' ? 'video' : 'histoire';
+  let miennes = lireMiennes();   // histoires ajoutées : [{ id, titre, texte }]
+  let ouverte = null;   // histoire de la liste qu'on écoute ou qu'on modifie ; sans elle, la liste est affichée
   let etat = 'arret';   // 'arret' | 'lecture' | 'pause'
   let lignes = [];
   let ligne = 0;
@@ -20,7 +22,7 @@
   let rang = 0;         // réplique montrée dans le studio
   let micro = false;    // le micro écoute
 
-  $('histoire').value = lire(cleTexte()) || '';
+  $('histoire').value = mode === 'video' ? lire('texte-video') || '' : '';
   $('vitesse').value = lire('vitesse') || '1';
   appliquerLangue();
   afficherVitesse();
@@ -30,8 +32,24 @@
   function lire(cle) { try { return localStorage.getItem(cle); } catch (e) { return null; } }
   function garder(cle, valeur) { try { localStorage.setItem(cle, valeur); } catch (e) { /* stockage indisponible */ } }
 
-  // Chaque choix (histoire, film, publicité) garde son propre texte.
-  function cleTexte() { return mode === 'histoire' ? 'histoire' : 'texte-' + mode; }
+  // Les textes de l'ancienne version (histoire, film, publicité) entrent dans la liste : rien n'est perdu.
+  function lireMiennes() {
+    try {
+      const liste = JSON.parse(lire('mesHistoires'));
+      if (Array.isArray(liste)) return liste;
+    } catch (e) { /* liste illisible */ }
+    return ['histoire', 'texte-film', 'texte-pub']
+      .map((cle) => ({ id: cle, titre: '', texte: lire(cle) || '' }))
+      .filter((h) => h.texte.trim());
+  }
+  function garderMiennes() { garder('mesHistoires', JSON.stringify(miennes)); }
+  function estMienne(h) { return miennes.includes(h); }
+  function titreDe(h) {
+    if (h.titre.trim()) return h.titre;
+    const debut = (analyser(h.texte, 'video')[0] || { texte: '' }).texte;
+    return debut.length > 40 ? debut.slice(0, 38).trim() + '…' : debut || T.sansTitre;
+  }
+
   function mots() { return T.modes[mode]; }
 
   function afficherVitesse() {
@@ -54,8 +72,100 @@
     $('choixVideo').hidden = mode !== 'video';
     compterVoix();
     if (video) $('choisir').textContent = T.changerVideo;
+    $('ajouter').textContent = '+ ' + T.ajouter;
+    $('titreHistoire').placeholder = T.titreHistoire;
+    montrerListe();
     boutons();
     sensTexte();
+  }
+
+  // « Mes histoires » : la liste, ou l'histoire qu'on écrit.
+  function montrerListe() {
+    const liste = mode === 'histoire' && !ouverte;
+    document.body.classList.toggle('liste', liste);
+    $('histoires').hidden = !liste;
+    $('titre').hidden = $('ecriture').hidden = liste;
+    $('titreHistoire').hidden = $('supprimer').hidden = mode === 'video';
+    $('plus').hidden = mode !== 'video';
+    $('modifier').textContent = mode === 'video' ? mots().modifier : T.mesHistoires;
+    $('modifier').hidden = mode === 'video' ? $('modifier').hidden : liste;
+    if (liste) afficherCartes();
+  }
+
+  function bouton(texte, action) {
+    const b = document.createElement('button');
+    b.textContent = texte;
+    b.onclick = action;
+    return b;
+  }
+
+  function afficherCartes() {
+    const code = $('langue').value;
+    const livrees = window.HistoiresLivrees.filter((h) => h.langue === code);
+    $('cartes').textContent = '';
+    for (const h of [...miennes, ...livrees]) {
+      const carte = document.createElement('div');
+      carte.className = 'carte';
+      const icone = document.createElement('div');
+      icone.className = 'icone';
+      icone.textContent = h.icone || '📖';
+      icone.style.background = h.couleur || '#efe8d6';
+      const texte = document.createElement('div');
+      texte.className = 'texte';
+      texte.dir = 'auto';
+      const titre = document.createElement('b');
+      titre.textContent = titreDe(h);
+      const genre = document.createElement('small');
+      genre.textContent = T[h.genre || 'perso'];
+      texte.append(titre, genre);
+      const ecoute = bouton('', () => ecouterHistoire(h));
+      ecoute.className = 'ecoute';
+      ecoute.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l12 7-12 7z"/></svg>';
+      ecoute.setAttribute('aria-label', T.ecouterHistoire + ' ' + titreDe(h));
+      const bas = document.createElement('div');
+      bas.className = 'bas';
+      if (estMienne(h)) bas.append(bouton(T.modifierHistoire, () => ecrire(h)));
+      // Seul un texte avec des temps (« 0:05 ») va avec un dessin animé.
+      if (analyser(h.texte, 'video').some((l) => l.debut !== undefined)) bas.append(bouton(T.mettreVoix, () => versVideo(h)));
+      carte.append(icone, texte, ecoute);
+      if (bas.childElementCount) carte.append(bas);
+      $('cartes').append(carte);
+    }
+  }
+
+  function ecrire(h) {
+    ouverte = h;
+    $('titreHistoire').value = h.titre;
+    $('histoire').value = h.texte;
+    dire('');
+    sensTexte();
+    montrerListe();
+  }
+
+  function ecouterHistoire(h) {
+    ecrire(h);
+    $('lire').onclick();
+  }
+
+  function versVideo(h) {
+    const ancien = lire('texte-video') || '';
+    if (ancien.trim() && ancien !== h.texte && !confirm(T.remplacerVideo)) return;
+    garder('texte-video', h.texte);
+    changerMode('video');
+  }
+
+  // Une histoire ajoutée mais restée vide ne reste pas dans la liste.
+  function fermer() {
+    miennes = miennes.filter((h) => h.texte.trim() || h.titre.trim());
+    ouverte = null;
+  }
+
+  function versListe() {
+    arreter();
+    dire('');
+    fermer();
+    montrerLecture(false);
+    montrerListe();
   }
 
   // Case vide : sens de la langue choisie, sinon l'exemple arabe a ses points du mauvais côté.
@@ -81,8 +191,7 @@
       .sort((a, b) => Number(b.localService) - Number(a.localService));
   }
 
-  // La publicité a sa propre voix : la changer ne change pas le narrateur des histoires.
-  const cleVoix = (role) => `voix-${codeLangue()}-${mode === 'pub' ? 'pub' : role}`;
+  const cleVoix = (role) => `voix-${codeLangue()}-${role}`;
 
   // La voix choisie à la main pour un personnage, sinon une voix d'homme ou de femme selon le personnage.
   function voixDe(role, rang = 0) {
@@ -96,7 +205,7 @@
     const dispo = voixDeLaLangue();
     $('compte').textContent = T.trouvees + dispo.length;
     $('liste').textContent = '';
-    for (const role of mode === 'pub' ? ['Narrateur'] : Object.keys(VOIX)) {
+    for (const role of Object.keys(VOIX)) {
       const rang = document.createElement('div');
       rang.className = 'role';
       const nom = document.createElement('label');
@@ -119,7 +228,7 @@
     arreter();
     await taire();
     dire('');
-    const exemples = analyser(T.modes[mode === 'pub' ? 'pub' : 'histoire'].modele);
+    const exemples = analyser(T.modes.histoire.modele);
     const exemple = exemples.find((l) => l.nom === role) || exemples[0];
     const monTour = tour;
     try { await parler(exemple.texte, role); } catch (e) { if (monTour === tour) dire(T.echec); }
@@ -159,24 +268,7 @@
     return Promise.resolve();
   }
 
-  function attendre(ms) { return new Promise((fini) => setTimeout(fini, ms)); }
-
-  // Film et publicité : montre la phrase en grand, plus petite quand elle est longue.
-  function montrerScene() {
-    const l = lignes[ligne];
-    const scene = $('scene');
-    scene.className = mode + (l.muet ? ' muet' : '');
-    const phrase = scene.querySelector('p');
-    phrase.textContent = l.texte;
-    const n = l.texte.length;
-    const taille = n < 40 ? 2.3 : n < 90 ? 1.9 : n < 180 ? 1.5 : n < 350 ? 1.15 : 0.9;
-    phrase.style.setProperty('--taille', (mode === 'film' ? taille * 0.8 : taille) + 'em');
-    void scene.offsetWidth;   // relance l'animation d'entrée
-    scene.classList.add('entre');
-  }
-
   function surligner() {
-    if (mode !== 'histoire') return montrerScene();
     document.querySelectorAll('.ligne').forEach((el, i) => {
       el.classList.toggle('active', i === ligne);
       if (i === ligne) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -188,18 +280,17 @@
     $('lire').querySelector('span').textContent = mode === 'video' ? T.creer : etat === 'pause' ? T.reprendre : T.lire;
     $('pause').disabled = etat !== 'lecture';
     $('arreter').disabled = etat === 'arret';
-    document.body.classList.toggle('filme', mode !== 'histoire' && etat === 'lecture');
   }
 
   function montrerLecture(oui) {
     $('saisie').hidden = oui;
-    $('lecture').hidden = !oui || mode !== 'histoire';
-    $('scene').hidden = !oui || mode === 'histoire';
+    $('lecture').hidden = !oui;
     $('modifier').hidden = !oui;
   }
 
   function lireTexte() {
-    lignes = analyser($('histoire').value, mode);
+    // Une histoire livrée porte les temps du dessin animé : ils ne sont pas lus.
+    lignes = analyser($('histoire').value, /^\s*\d+:\d\d\s/.test($('histoire').value) ? 'video' : mode);
     // Deux personnages du même genre (Ibrahim et Moussa) reçoivent deux voix différentes.
     const connus = {};
     for (const l of lignes) {
@@ -234,12 +325,6 @@
     const monTour = tour;
     while (ligne < lignes.length) {
       surligner();
-      if (lignes[ligne].muet) {
-        await attendre(2500);
-        if (monTour !== tour) return;
-        ligne++;
-        continue;
-      }
       const parties = morceaux(lignes[ligne].texte);
       while (morceau < parties.length) {
         try {
@@ -256,10 +341,6 @@
       }
       morceau = 0;
       ligne++;
-    }
-    if (mode !== 'histoire') {   // garde la dernière image un moment avant de remontrer les boutons
-      await attendre(1500);
-      if (monTour !== tour) return;
     }
     arreter();
   }
@@ -353,7 +434,6 @@
   }
 
   function compterVoix() {
-    $('maVoix').hidden = mode !== 'video';
     const toutes = analyser($('histoire').value, 'video');
     const faites = toutes.filter((l) => mesVoix[cleLigne(l)]).length;
     $('maVoix').textContent = T.maVoix + (toutes.length ? ` (${faites} / ${toutes.length})` : '');
@@ -459,19 +539,37 @@
     boutons();
   };
 
-  $('scene').onclick = () => { if (etat === 'lecture') $('pause').onclick(); };
   document.querySelectorAll('[data-mode]').forEach((el) => {
     el.onclick = () => {
-      if (el.dataset.mode === mode) return;
-      arreter();
-      mode = el.dataset.mode;
-      garder('mode', mode);
-      $('histoire').value = lire(cleTexte()) || '';
-      dire('');
-      appliquerLangue();
-      afficherVoix();
+      if (el.dataset.mode !== mode) changerMode(el.dataset.mode);
+      else if (mode === 'histoire') versListe();
     };
   });
+
+  function changerMode(nouveau) {
+    arreter();
+    mode = nouveau;
+    fermer();
+    garder('mode', mode);
+    $('histoire').value = mode === 'video' ? lire('texte-video') || '' : '';
+    $('modifier').hidden = true;
+    dire('');
+    appliquerLangue();
+    $('saisie').parentElement.scrollTop = 0;
+  }
+
+  $('ajouter').onclick = () => {
+    const h = { id: String(Date.now()), titre: '', texte: '' };
+    miennes.unshift(h);
+    ecrire(h);   // gardée dès qu'on écrit quelque chose
+  };
+  $('titreHistoire').oninput = () => { ouverte.titre = $('titreHistoire').value; garderMiennes(); };
+  $('supprimer').onclick = () => {
+    if ((ouverte.texte.trim() || ouverte.titre.trim()) && !confirm(T.supprimerSur)) return;
+    miennes = miennes.filter((h) => h !== ouverte);
+    garderMiennes();
+    versListe();
+  };
 
   $('arreter').onclick = arreter;
   $('regler').onclick = () => {
@@ -488,14 +586,15 @@
     afficherVoix();
     boutons();
   };
-  $('exemple').onclick = () => {
-    const zone = $('histoire');
-    // Ne jamais effacer une histoire sans demander.
-    if (zone.value.trim() && !confirm(mots().remplacer)) return;
-    zone.value = zone.placeholder;
-    zone.oninput();
+  $('modifier').onclick = () => {
+    if (mode === 'histoire') return versListe();
+    arreter(); dire(''); $('finie').pause(); $('resultat').hidden = true; montrerLecture(false);
   };
-  $('modifier').onclick = () => { arreter(); dire(''); $('finie').pause(); $('resultat').hidden = true; montrerLecture(false); };
-  $('histoire').oninput = () => { sensTexte(); garder(cleTexte(), $('histoire').value); dire(''); compterVoix(); };
+  $('histoire').oninput = () => { sensTexte(); dire(''); compterVoix(); garderTexte(); };
+  function garderTexte() {
+    if (mode === 'video') return garder('texte-video', $('histoire').value);
+    ouverte.texte = $('histoire').value;
+    garderMiennes();
+  }
   $('vitesse').oninput = () => { afficherVitesse(); garder('vitesse', $('vitesse').value); };
 })();

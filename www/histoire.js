@@ -64,13 +64,13 @@
   // Signes arabes à ignorer dans le nom : voyelles (tashkil), allongement, marques de sens.
   const SIGNES = /[\u064B-\u065F\u0670\u0640\u200E\u200F]/g;
 
-  // Film : « (Il entre) », « [Musique] » et « Scène 2 : le marché » sont montrés, pas lus.
+  // Vidéo : « (Il entre) », « [Musique] » et « Scène 2 : le marché » ne sont pas lus.
   const INDICATION = /^(?:\([^)]*\)|\[[^\]]*\]|(?:scène|scene|acte|act|المشهد|مشهد)(?=[\s:\d]|$).*)$/i;
 
   // Vidéo : « 0:05 Sékou : ... » fait parler Sékou à 5 secondes.
   const MOMENT = /^[[(]?(\d{1,3}):([0-5]\d)[\])]?\s+(?=\S)/;
 
-  // mode : 'histoire' | 'film' | 'pub' | 'video'
+  // mode : 'histoire' | 'video'
   function analyser(texte, mode = 'histoire') {
     const lignes = [];
     for (const brute of texte.split(/\r?\n/)) {
@@ -82,10 +82,6 @@
         if (m) { debut = Number(m[1]) * 60 + Number(m[2]); reste = reste.slice(m[0].length); }
         if (INDICATION.test(reste)) continue;
       }
-      if (mode === 'film' && INDICATION.test(reste)) {
-        lignes.push({ nom: 'Narrateur', texte: reste.replace(/^[([]|[)\]]$/g, '').trim(), muet: true });
-        continue;
-      }
       let nom = 'Narrateur';
       const trouve = reste.match(PREFIXE);
       const ecrit = trouve ? trouve[1].replace(SIGNES, '').replace(/\s+/g, ' ').trim() : '';
@@ -95,13 +91,8 @@
         nom = role;
         reste = reste.slice(trouve[0].length).trim();
       }
-      if (mode === 'film' || mode === 'video') reste = reste.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (mode === 'video') reste = reste.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
       if (!reste) continue;
-      // Publicité : une seule voix, et une phrase par écran.
-      if (mode === 'pub') {
-        for (const phrase of reste.split(/(?<=[.!?…؟])\s+(?=[^\s.!?…؟])/)) lignes.push({ nom: 'Narrateur', texte: phrase });
-        continue;
-      }
       const l = { nom, texte: reste };
       if (PERSONNES[cle]) l.affiche = ecrit;
       if (debut !== undefined) l.debut = debut;
